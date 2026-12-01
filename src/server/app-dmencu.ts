@@ -1116,6 +1116,16 @@ export function emergeAppDmEncu<T extends procesamiento.Constructor<procesamient
             }
             be.appendToTableDefinition('consistencias', function (tableDef, context) {
                 tableDef.editable = tableDef.editable || context?.puede?.encuestas?.procesar;
+                // campos que vienen de la migración de sieh1 (encu.consistencias)
+                tableDef.fields.push(
+                    { name: 'enlace_var', typeName: 'text' },
+                    { name: 'gravedad', typeName: 'text' },
+                    { name: 'origen', typeName: 'text' },
+                );
+                tableDef.constraints = [
+                    ...(tableDef.constraints ?? []),
+                    { constraintType: 'check', consName: 'gravedad en (Error, Advertencia)', expr: "gravedad in ('Error', 'Advertencia')" },
+                ];
                 tableDef.fields.forEach(function (field) {
                     if (field.name == 'error_compilacion') {
                         if (field.visible) {
