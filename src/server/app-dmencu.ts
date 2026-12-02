@@ -121,6 +121,11 @@ import { table } from "console";
 import { datetime } from "best-globals";
 import { ProcedureContext } from "backend-plus";
 
+// Funciones de SIEH 1 que usan las calculadas migradas (install/funciones_sieh1.sql): varcal solo acepta las de la lista
+for (const funcion of ['negado', 'enrango', 'rango', 'nulo_a_neutro', 'texto_a_numero', 'round']) {
+    if (!procesamiento.pgWhiteList.includes(funcion)) procesamiento.pgWhiteList.push(funcion);
+}
+
 
 const APP_DM_VERSION = "#22-12-15";
 

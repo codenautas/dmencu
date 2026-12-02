@@ -29,6 +29,7 @@ install:
       - esquema_comun.sql
       - esquema_comun_sin_dato.sql
       - esquema_comun_nsnc.sql
+      - funciones_sieh1.sql
       - ../node_modules/meta-enc/install/prepare.sql
       - ../node_modules/varcal/install/wrappers.sql
       - ../node_modules/operativos/install/sql2tabla_datos.sql
@@ -67,6 +68,7 @@ install:
       - inicial_update_varcal_por_encuesta.sql
       - diccionario_func.sql
       - obtener_siguiente_contador_area.sql
+      - tabla_datos_unidades.sql
 login:
   infoFieldList: [usuario, rol, idper, muestra_encuestas_prod, muestra_encuestas_capa]
   table: usuarios
