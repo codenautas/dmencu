@@ -407,18 +407,26 @@ var getHdrQuery = function getHdrQuery(quotedCondViv: string, context: Procedure
     )}
             ) as respuestas,
             ${json(`
-                select a.area as carga, observaciones_hdr as observaciones, min(fecha_asignacion) as fecha, ta.recepcionista,
-                ${permiteGenerarMuestra ? `case
-                        when ta.asignado = ${context.be.db.quoteLiteral(idper)}
-                        then true
-                        else false
-                    end`: `false`} as puede_autogenerar
-                    from ${context.be.db.quoteIdent(unidadAnalisisPrincipal)} aux inner join areas a using (operativo, area) inner join tareas_areas ta on (a.area = ta.area and aux.tarea->>'tarea' = ta.tarea)
-                    group by a.area, observaciones_hdr, ta.recepcionista, puede_autogenerar
-                ${permiteGenerarMuestra ? `
-                    union -- este union permite visualizar areas asignadas sin encuestas generadas
-                    select area as carga, null as observaciones, null as fecha, recepcionista, true as puede_autogenerar
-                        from tareas_areas where asignado = ${context.be.db.quoteLiteral(idper)} and tarea = 'encu'` : ''}
+                -- una sola fila por área (el dispositivo las indexa por área); el recepcionista es el de la tarea inicial, que es la de las encuestas autogeneradas
+                select carga, max(observaciones) as observaciones, min(fecha_asignacion) as fecha,
+                    coalesce(max(recepcionista) filter (where es_inicial), max(recepcionista)) as recepcionista,
+                    bool_or(puede_autogenerar) as puede_autogenerar
+                    from (
+                        select a.area as carga, observaciones_hdr as observaciones, fecha_asignacion, ta.recepcionista, t.es_inicial,
+                        ${permiteGenerarMuestra ? `case
+                                when ta.asignado = ${context.be.db.quoteLiteral(idper)}
+                                then true
+                                else false
+                            end`: `false`} as puede_autogenerar
+                            from ${context.be.db.quoteIdent(unidadAnalisisPrincipal)} aux inner join areas a using (operativo, area)
+                                inner join tareas_areas ta on (a.operativo = ta.operativo and a.area = ta.area and aux.tarea->>'tarea' = ta.tarea)
+                                inner join tareas t on (ta.operativo = t.operativo and ta.tarea = t.tarea)
+                        ${permiteGenerarMuestra ? `
+                            union all -- este union permite visualizar areas asignadas sin encuestas generadas
+                            select area as carga, null as observaciones, null as fecha_asignacion, recepcionista, true as es_inicial, true as puede_autogenerar
+                                from tareas_areas where operativo = $1 and asignado = ${context.be.db.quoteLiteral(idper)} and tarea = 'encu'` : ''}
+                    ) cargas_por_tarea
+                    group by carga
                 `, 'fecha')} as cargas,
             ${jsono(
         `select enc, jsonb_build_object('tem', tem, 'tarea', tarea) as otras from ${context.be.db.quoteIdent(unidadAnalisisPrincipal)}`,
