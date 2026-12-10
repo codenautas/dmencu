@@ -324,6 +324,34 @@ var simularGuardadoDeEncuestaDesdeAppEscritorio = async (context: ProcedureConte
     )
 }
 
+// lo que recepcionistaDeAutogenerada usa del cliente de base (el Client de pg-promise-strict lo cumple)
+export type ClienteParaRecepcionista = {
+    query(sql: string, params: ParametroSql[]): { fetchUniqueValue(): Promise<{ value: string | null }> }
+}
+
+// El recepcionista sólo hace falta para dar de alta las encuestas generadas en el dispositivo (id negativo):
+// las demás ya lo tienen en tareas_tem (no se pueden asignar sin él) y la descarga no lo modifica.
+// Devuelve null si la encuesta no fue generada en el dispositivo.
+export async function recepcionistaDeAutogenerada(context: { client: ClienteParaRecepcionista }, opts: {
+    operativo: IdOperativo, idEnc: string, tarea: IdTarea, carga: { carga: number, recepcionista?: string | null }
+}): Promise<string | null> {
+    if (Number(opts.idEnc) >= 0) {
+        return null;
+    }
+    const cargaTareasAreas = (await context.client.query(
+        `select recepcionista
+            from tareas_areas
+            where operativo= $1 and tarea = $2 and area = $3 --pk verificada
+        `,
+        [opts.operativo, opts.tarea, opts.carga.carga]
+    ).fetchUniqueValue()).value;
+    const recepcionista = opts.carga.recepcionista || cargaTareasAreas;
+    if (!recepcionista) {
+        throw Error(`no se definió un recepcionista para el operativo ${opts.operativo}, tarea ${opts.tarea}, área ${opts.carga.carga}, por favor comuniquesé con GABINETE para que carguen un recepcionista`)
+    }
+    return recepcionista;
+}
+
 // cada elemento de "cargas" que arma getHdrQuery (fecha llega como texto iso desde el json)
 type CargaHdrDb = {
     carga: number // area
@@ -1393,19 +1421,10 @@ select o.id_casillero as id_formulario, o.unidad_analisis, 'BF_'||o.casillero bo
                     if (Object.keys(respuestasUAPrincipal).length > 0) {
                         let carga = persistentes.cargas[persistentes.informacionHdr[idEnc].tem.carga];
                         var tarea = persistentes.informacionHdr[idEnc].tarea.tarea;
-                        const cargaTareasAreas = (await context.client.query(
-                            `select recepcionista
-                                from tareas_areas
-                                where operativo= $1 and tarea = $2 and area = $3 --pk verificada
-                            `,
-                            [OPERATIVO, tarea, carga.carga]
-                        ).fetchUniqueValue()).value;
-                        if (!cargaTareasAreas && !carga.recepcionista) {
-                            throw Error(`no se definió un recepcionista para el operativo ${OPERATIVO}, tarea ${tarea}, área ${carga.carga}, por favor comuniquesé con GABINETE para que carguen un recepcionista`)
-                        }
-                        if (Number(idEnc) < 0) {
+                        const recepcionista = await recepcionistaDeAutogenerada(context, { operativo: OPERATIVO, idEnc, tarea, carga });
+                        if (recepcionista !== null) {
                             // idEnc es la clave (texto) de persistentes.respuestas; las funciones que siguen lo reciben como texto
-                            idEnc = String(await persistirEncuestaAutogeneradaEnDM(context, OPERATIVO, carga.carga, idEnc, token, respuestasUAPrincipal, carga.recepcionista || cargaTareasAreas, persistentes.idper, modo_dm as ModoDM, cambia_modo_dm));
+                            idEnc = String(await persistirEncuestaAutogeneradaEnDM(context, OPERATIVO, carga.carga, idEnc, token, respuestasUAPrincipal, recepcionista, persistentes.idper, modo_dm as ModoDM, cambia_modo_dm));
                         }
                         var puedoGuardarEnTEM = true;
                         var consultaTareasTem = consultaUpdateTareasTemPorDescarga({

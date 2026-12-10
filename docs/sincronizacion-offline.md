@@ -31,8 +31,8 @@ sequenceDiagram
     S->>DB: busca o crea el token del dispositivo
     S->>DB: insert en sincronizaciones (guarda el JSON completo recibido)
     loop por cada encuesta con respuestas
-        S->>DB: valida que exista recepcionista para (operativo, tarea, área)
         opt la encuesta se creó en el dispositivo (id negativo)
+            S->>DB: valida que exista recepcionista para (operativo, tarea, área)
             S->>DB: persistirEncuestaAutogeneradaEnDM → asigna id definitivo
         end
         S->>DB: update tareas_tem: estado = 'D', cargado_dm = null, resumen / REA / no REA<br/>(sólo si cargado_dm = token del dispositivo)
