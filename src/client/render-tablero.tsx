@@ -523,7 +523,7 @@ function Encabezado(props: { tablero: TableroParaUsuario | null, cargando: boole
     var nombre = tablero?.nombre ?? tablero?.usuario ?? '';
     var generado = tablero ? new Date(tablero.generado) : null;
     return <Paper elevation={0} sx={{
-        px: { xs: 2, md: 3 }, py: { xs: 1.5, md: 1.75 }, mb: 2.5, borderRadius: 3, color: 'primary.contrastText',
+        px: { xs: 2, md: 3 }, py: { xs: 1.5, md: 1.75 }, mb: 2.5, borderRadius: 1, color: 'primary.contrastText',
         // el secundario sólo como acento arriba a la derecha, para que el texto blanco siempre tenga contraste
         background: (theme: Theme) => `radial-gradient(circle at 100% 0%, ${alpha(theme.palette.secondary.main, 0.35)} 0%, transparent 45%), linear-gradient(115deg, ${theme.palette.primary.dark} 0%, ${theme.palette.primary.main} 100%)`,
     }}>
@@ -534,19 +534,19 @@ function Encabezado(props: { tablero: TableroParaUsuario | null, cargando: boole
                     <Typography variant="overline" sx={{ opacity: 0.85, lineHeight: 1.3, display: 'block' }}>
                         Gabinete{tablero?.operativo ? ` · operativo ${tablero.operativo}` : ''}
                     </Typography>
-                    <Typography variant="h4" component="h1" sx={{ fontSize: { xs: '1.4rem', md: '1.75rem' }, lineHeight: 1.2 }}>
+                    <Typography variant="h4" component="h1" sx={{ fontSize: { xs: '1.2rem', md: '1.5rem' }, lineHeight: 1.2 }}>
                         {saludo(new Date())}{nombre ? `, ${nombre.split(/\s+/)[0]}` : ''}
                     </Typography>
                 </Box>
             </Stack>
             <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" useFlexGap sx={{ flexShrink: 0 }}>
-                {tablero?.rol ? <Chip size="small" label={tablero.nombreRol ?? tablero.rol} sx={{ bgcolor: alpha('#FFFFFF', 0.18), color: 'inherit' }} /> : null}
+                {tablero?.rol ? <Chip size="small" label={tablero.nombreRol ?? tablero.rol} sx={{ borderRadius: '6px', bgcolor: alpha('#FFFFFF', 0.18), color: 'inherit' }} /> : null}
                 {generado ? <Typography variant="caption" sx={{ opacity: 0.85 }}>
                     actualizado {generado.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
                 </Typography> : null}
                 <Button size="small" variant="outlined" color="inherit" disabled={props.cargando} onClick={props.onActualizar}
                     startIcon={<Icono path={ICONOS.actualizar} />}
-                    sx={{ borderColor: alpha('#FFFFFF', 0.6), bgcolor: alpha('#FFFFFF', 0.12), '&:hover': { bgcolor: alpha('#FFFFFF', 0.22) }, '&.Mui-disabled': { color: alpha('#FFFFFF', 0.7), borderColor: alpha('#FFFFFF', 0.3) } }}>
+                    sx={{ borderRadius: '6px', borderColor: alpha('#FFFFFF', 0.6), bgcolor: alpha('#FFFFFF', 0.12), '&:hover': { bgcolor: alpha('#FFFFFF', 0.22) }, '&.Mui-disabled': { color: alpha('#FFFFFF', 0.7), borderColor: alpha('#FFFFFF', 0.3) } }}>
                     {props.cargando ? 'actualizando…' : 'actualizar'}
                 </Button>
             </Stack>
